@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Word Card Challenge</title>
+<meta name="claude:search" content="An English and Turkish vocabulary flashcard game for 6th grade, units 1 to 3. Players answer by voice or typing against a 25 second timer, with music.">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,#1e1b4b,#5b21b6 55%,#be185d) fixed;color:#fff;font:17px 'Trebuchet MS',system-ui,sans-serif;text-align:center}
+main{max-width:30rem;margin:auto;padding:1rem}
+h1{font-size:2.4rem;margin:.4rem;text-shadow:0 4px 0 #0005}
+.fan{font-size:4.5rem;animation:f 2.5s ease-in-out infinite}@keyframes f{50%{transform:translateY(-12px) rotate(4deg)}}
+#home select{width:100%;margin:.3rem 0}
+button,select,input{font:inherit;padding:.75rem 1.1rem;margin:.25rem;border-radius:1rem;border:1px solid #fff6;background:#1e1b4bcc;color:#fff;box-shadow:0 4px 0 #0004}
+button:active{transform:translateY(3px);box-shadow:none}
+.p{background:linear-gradient(#fbbf24,#f97316);color:#1e1b4b;font-weight:700;border:0}
+#stage{perspective:1000px;margin:1rem 0}
+#card{height:15rem;position:relative;transform-style:preserve-3d;transition:transform .7s;cursor:pointer}
+#card.b{transform:rotateY(180deg)}
+#card div{position:absolute;inset:0;backface-visibility:hidden;border-radius:1.5rem;display:flex;align-items:center;justify-content:center;padding:1rem;font-size:2.1rem;font-weight:700;color:#1e1b4b;background:#fff;border:8px solid #c4b5fd;box-shadow:0 18px 30px #0007,8px 8px 0 -2px #ddd6fe}
+#card #bk{transform:rotateY(180deg);background:#fef3c7;border-color:#fbbf24}
+progress{width:100%;height:.9rem;accent-color:#fbbf24}
+#msg{min-height:1.5em;font-weight:700}
+[hidden]{display:none!important}
+html{font-size:clamp(16px,2.3vmin,30px)}
+body{font-size:1rem}
+main{max-width:min(94vw,44rem)}
+#card{height:clamp(12rem,36vh,24rem)}
+#card div{font-size:clamp(2rem,6vmin,4.5rem)}
+#stage.in{animation:in .5s ease-out}@keyframes in{from{transform:translateX(110%) rotate(12deg);opacity:0}}
+#list p{display:flex;justify-content:space-between;align-items:center;background:#1e1b4baa;border-radius:1rem;padding:.3rem .8rem;margin:.4rem 0;text-align:left}
+@media(max-width:600px){#game button{font-size:.9rem;padding:.65rem .7rem}}
+</style></head><body><main>
+<section id="home">
+<div class="fan">🃏📚✨</div><h1>Word Card Challenge</h1><p>6th Grade · Units 1–3</p>
+<select id="unit"><option value="all">All units</option><option value="0">1 · School Life</option><option value="1">2 · Classroom Life</option><option value="2">3 · Personal Life</option></select>
+<select id="dir"><option value="2">Mixed (sometimes English, sometimes Turkish)</option><option value="0">See English, say Turkish</option><option value="1">See Turkish, say English</option></select>
+<div id="login"><input id="name" placeholder="Your nickname" maxlength="20"><button id="in">👤 Sign in</button><button id="guest">Guest</button></div>
+<p><small>Use a nickname, not your real name. It stays on this device.</small></p><p id="who">Playing as guest</p><button id="open">📒 Word Bank</button><button class="full">⛶ Full screen</button>
+<p><button class="p" id="start">▶ Start Game</button></p>
+<p>25 seconds per card. Speak or type your answer. Tap a card to flip it.</p>
+</section>
+<section id="game" hidden>
+<div><span id="info"></span></div>
+<progress id="bar" max="25"></progress><div>⏱ <b id="time"></b> s</div>
+<div id="stage"><div id="card"><div id="fr"></div><div id="bk"></div></div></div>
+<div><button id="hear">🔊 Listen</button><button class="p" id="mic">🎤 Voice mode: off</button></div>
+<div><input id="ans" placeholder="Type your answer" autocomplete="off"><button id="check">Check</button></div>
+<div><button id="idk">🤷 I don’t know</button><button id="add">➕ Add to Word Bank</button></div>
+<p id="msg" aria-live="polite"></p>
+<button id="next">Next ➜</button><button id="music">🎵 Music on/off</button><button id="quit">🏠 Home</button><button class="full">⛶ Full screen</button>
+</section>
+<section id="words" hidden><h1>📒 Word Bank</h1><button class="p" id="play">▶ Practise these</button><button id="close">🏠 Home</button><div id="list"></div></section></main>
+<script>
+const U=["headteacher:okul müdürü|teacher:öğretmen|student:öğrenci|classmate:sınıf arkadaşı|class monitor:sınıf başkanı|librarian:kütüphane görevlisi,kütüphaneci|parent:veli,ebeveyn|classroom:sınıf|canteen:kantin|school club:okul kulübü|responsibility:sorumluluk|duty:görev|attend:katılmak|organise:düzenlemek|arrive:varmak|prepare:hazırlamak|timetable:ders programı|ceremony:tören|celebration:kutlama|national day:milli gün|national anthem:milli marş|arrange:düzenlemek,ayarlamak|pay attention:dikkat etmek|study:ders çalışmak|give a speech:konuşma yapmak|come to school on time:okula zamanında gelmek","creative:yaratıcı|regular:düzenli|have dinner:akşam yemeği yemek|write a diary:günlük yazmak|answer a question:soru cevaplamak,bir soruyu cevaplamak|ask a question:soru sormak,bir soru sormak|do research:araştırma yapmak|read silently:sessizce okumak|work in groups:grup çalışması yapmak,gruplar halinde çalışmak|write the new words:yeni kelimeleri yazmak","clever:zeki|tidy:derli toplu,düzenli|helpful:yardımsever|polite:kibar|focused:odaklanmış|attractive:çekici|thick:kalın|wrist:el bileği|backpack:sırt çantası|wallet:cüzdan|colourful:renkli|sad:üzgün|caring:şefkatli,ilgili|swimsuit:mayo|trainers:spor ayakkabı|tights:külotlu çorap|pocket:cep|jewellery:takı,mücevher|necklace:kolye|bracelet:bilezik|chain:zincir|back:sırt|leg:bacak|heart:kalp|stomach:mide,karın|ankle:ayak bileği|skin:cilt,deri|knee:diz|uniform:üniforma|outfit:kıyafet"].map(s=>s.split("|").map(w=>w.split(":")));
+const $=id=>document.getElementById(id);
+let mode,voice=false,rec,nx,deck,i,score,left,t,dir,done,ac,mt,n=0;
+function note(f,d,v,w="square"){const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+function beat(){const m=[523,659,784,1047,784,659,880,784,587,740,880,1175,880,740,988,880],k=n++%16;note(m[k],.13,.025);if(k%2==0)note(k<8?131:147,.18,.09,"triangle");if(k%4==2)note(1800,.04,.015,"sawtooth");mt=setTimeout(beat,left<=8?110:155)}
+function music(on){clearTimeout(mt);mt=0;if(on){ac=ac||new AudioContext();ac.resume();mt=setTimeout(beat,50)}}
+function say(text,lang,then){if(!window.speechSynthesis){if(then)then();return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=.85;u.onend=then||null;speechSynthesis.speak(u)}
+const front=()=>dir?deck[i][1].split(",")[0]:deck[i][0];
+const back=()=>dir?deck[i][0]:deck[i][1].split(",").join(" / ");
+function stop(){clearInterval(t);clearTimeout(nx);if(rec){rec.onend=rec.onresult=rec.onerror=null;rec.abort();rec=null}if(window.speechSynthesis)speechSynthesis.cancel()}
+function info(){$("info").textContent=`Card ${Math.min(i+1,deck.length)}/${deck.length} · ⭐ ${score} · Answer in ${dir?"English 🇬🇧":"Turkish 🇹🇷"}`}
+function show(){
+ stop();$("card").className="";$("msg").textContent="";$("ans").value="";dir=mode==2?(Math.random()<.5?1:0):mode;info();
+ if(i>=deck.length){done=true;$("fr").textContent="🏆 "+score+" / "+deck.length;$("msg").textContent="Great job!";return}
+ done=false;left=25;tick();
+ const st=$("stage");st.classList.remove("in");void st.offsetWidth;st.classList.add("in");$("card").style.transition="none";setTimeout(()=>$("card").style.transition="",50);
+ setTimeout(()=>{$("fr").textContent=front()},0);
+ t=setInterval(()=>{left--;tick();if(left<=0)finish("⏰ Time’s up!")},1000);
+ if(voice)say(front(),dir?"tr-TR":"en-GB",listen);
+}
+function tick(){$("bar").value=left;$("time").textContent=left}
+function finish(m){
+ stop();done=true;$("bk").textContent=back();$("card").className="b";$("msg").textContent=m;
+ say(back().split(" / ")[0],dir?"en-GB":"tr-TR");
+ nx=setTimeout(()=>{i++;show()},3200);
+}
+function listen(){
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!voice||done||rec||$("game").hidden)return;
+ if(!R)return off();
+ const r=rec=new R();r.lang=dir?"en-US":"tr-TR";r.maxAlternatives=5;
+ r.onresult=e=>check([...e.results[0]].map(a=>a.transcript));
+ r.onerror=e=>{if(!["no-speech","aborted"].includes(e.error))off()};
+ r.onend=()=>{rec=null;if(!done&&voice)setTimeout(listen,300)};
+ $("msg").textContent="🎙 Listening… say the answer";
+ try{r.start()}catch(e){off()}
+}
+function off(){voice=false;rec=null;$("mic").textContent="🎤 Voice mode: off";$("msg").textContent="Microphone isn’t available here. Please type."}
+const clean=(s,l)=>s.toLocaleLowerCase(l).replace(/[^a-zçğıöşü ]/g,"").replace(/^(a|an|the|to) /,"").trim();
+function check(list){
+ if(done)return;
+ const l=dir?"en":"tr",ok=(dir?[deck[i][0]]:deck[i][1].split(",")).map(x=>clean(x,l));
+ if(list.some(a=>ok.some(o=>(" "+clean(a,l)+" ").includes(" "+o+" ")))){score++;info();finish("✅ Correct!")}
+ else $("msg").textContent=`❌ “${list[0]}” is not it. Try again!`;
+}
+let user="",bank=[];
+function save(){if(user)try{localStorage.setItem("wcc:"+user,JSON.stringify(bank))}catch(e){}}
+function page(p){for(const x of ["home","game","words"])$(x).hidden=x!=p}
+function play(list){mode=+$("dir").value;deck=[...list].sort(()=>Math.random()-.5);i=score=0;page("game");music(true);show()}
+function draw(){
+ $("list").textContent=bank.length?"":"No words yet. Add some during the game.";
+ for(const w of bank){const p=document.createElement("p"),x=document.createElement("button");p.textContent=w[0]+" — "+w[1].split(",").join(" / ");x.textContent="✖";x.onclick=()=>{bank=bank.filter(y=>y!=w);save();draw()};p.append(x);$("list").append(p)}
+}
+$("in").onclick=()=>{const v=$("name").value.trim();if(!v)return;user=v.toLowerCase();try{const old=JSON.parse(localStorage.getItem("wcc:"+user))||[];bank=[...old,...bank.filter(w=>!old.some(o=>o[0]==w[0]))]}catch(e){}save();$("who").textContent="Hello, "+v+"!"};
+$("guest").onclick=()=>{user="";bank=[];$("name").value="";$("who").textContent="Playing as guest"};
+$("open").onclick=()=>{draw();page("words")};
+$("close").onclick=()=>page("home");
+$("play").onclick=()=>{if(bank.length)play(bank)};
+$("add").onclick=()=>{const w=deck[i];if(!w)return;if(!bank.some(x=>x[0]==w[0])){bank.push(w);save()}$("msg").textContent="📒 Saved: "+w[0]};
+$("idk").onclick=()=>{if(!done)finish("Here is the answer 👆")};
+for(const b of document.querySelectorAll(".full"))b.onclick=()=>{const d=document;if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen?.().catch(()=>{})};
+$("start").onclick=()=>{const u=$("unit").value;play(u=="all"?U.flat():U[u])};
+$("quit").onclick=()=>{stop();done=true;music(false);page("home")};
+$("next").onclick=()=>{if(i<deck.length){i++;show()}};
+$("music").onclick=()=>music(!mt);
+$("card").onclick=()=>{if(i>=deck.length)return;if(!done)finish("Card flipped.");else{const b=$("card").classList.toggle("b");}};
+$("hear").onclick=()=>{if(i<deck.length)say(front(),dir?"tr-TR":"en-GB")};
+$("check").onclick=()=>{if($("ans").value.trim())check([$("ans").value])};
+$("ans").onkeydown=e=>{if(e.key=="Enter")$("check").click()};
+$("mic").onclick=()=>{voice=!voice;$("mic").textContent="🎤 Voice mode: "+(voice?"on":"off");if(voice)listen();else{if(rec){rec.onend=null;rec.abort();rec=null}$("msg").textContent=""}};
+</script></body></html>
