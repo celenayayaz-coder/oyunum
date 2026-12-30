@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Word Card Challenge</title>
+<meta name="claude:search" content="A colourful English and Turkish vocabulary game for 6th grade with picture flashcards, sentence completion and sentence writing, timer, music, score and word bank.">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--a:#4f46e5;--b:#9333ea}
+html{font-size:clamp(16px,2.2vmin,28px)}
+body{margin:0;min-height:100vh;background:linear-gradient(150deg,#0f172a,var(--a),var(--b)) fixed;color:#fff;font:1rem 'Trebuchet MS',system-ui,sans-serif;text-align:center}
+main{max-width:min(94vw,44rem);margin:auto;padding:1rem}
+button,select,input{font:inherit;margin:.25rem;padding:.7rem 1rem;border-radius:.9rem;border:1px solid #fff5;background:#0f172acc;color:#fff}
+.mode{display:block;width:100%;border:0;font-weight:700;font-size:1.15rem;box-shadow:0 5px 0 #0005}
+#card{background:#fff;color:#1e1b4b;border-radius:1.5rem;min-height:36vh;display:flex;flex-direction:column;justify-content:center;padding:1rem;box-shadow:0 18px 35px #0007;font-size:1.7rem;font-weight:700;border:.5rem solid #fde68a}
+#card.in{animation:in .5s}@keyframes in{from{transform:translateX(100%) rotateY(70deg);opacity:0}}
+#card.b{background:#dcfce7;animation:fl .5s}@keyframes fl{from{transform:rotateY(90deg)}}
+#pic{font-size:clamp(4rem,16vmin,9rem);line-height:1.2}
+#card{position:relative;font-family:Georgia,serif;border:1px solid #d6cfbd;outline:2px solid #b91c1c55;outline-offset:-.7rem;background:repeating-linear-gradient(45deg,#0000 0 3px,#78350f08 3px 4px),linear-gradient(135deg,#fffefa,#f3ead6);box-shadow:0 2px 0 #e7dfca,0 5px 0 #c9bfa5,0 7px 0 #efe8d6,0 10px 0 #bdb298,0 25px 40px #000a;margin-bottom:1rem}
+#card.b{background:linear-gradient(135deg,#f0fdf4,#bbf7d0)}
+#card::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,#0000 35%,#fff7 48%,#0000 60%);pointer-events:none}
+#pic{filter:drop-shadow(0 .5rem .4rem #0006)}
+#game button,.mode{box-shadow:inset 0 1px 0 #fff6,0 4px 0 #0007,0 8px 14px #0005}
+button:active{transform:translateY(3px)}
+#ans{width:min(75%,28rem)}progress{width:100%;accent-color:#fbbf24}[hidden]{display:none!important}
+</style></head><body><main>
+<section id="home">
+<h2>🏫 Şehit Hüseyin Şimşek Ortaokulu</h2><h1>Word Card Challenge</h1>
+<p id="who"></p>
+<select id="unit"><option value="all">All themes</option><option value="0">School Life</option><option value="1">Classroom Life</option><option value="2">Personal Life</option></select>
+<select id="dir"><option value="2">Mixed EN/TR</option><option value="0">Answer in Turkish</option><option value="1">Answer in English</option></select>
+<button class="mode" data-m="0" style="background:#ea580c">🃏 Picture Word Cards</button>
+<button class="mode" data-m="1" style="background:#059669">✏️ Complete the Sentence</button>
+<button class="mode" data-m="2" style="background:#db2777">🖼️ Make a Sentence</button>
+<button id="open">📒 Word Bank</button><button class="full">⛶ Full screen</button>
+<p><i>Ömer Hoca’ya Saygılar 🌹</i></p></section>
+<section id="game" hidden>
+<div id="info"></div><progress id="bar"></progress><div id="time"></div>
+<div id="card"><div id="pic"></div><div id="q"></div></div>
+<p id="msg" aria-live="polite"></p>
+<input id="ans" autocomplete="off" spellcheck="false" placeholder="Type your answer"><button id="check">✔ Check</button><br>
+<button id="mic">🎤 Voice: off</button><button id="hear">🔊 Listen</button><button id="idk">🤷 I don’t know</button><button id="add">➕ Word Bank</button><button id="next">Next ➜</button><button id="music">🎵 Music</button><button id="quit">🏠 Home</button><button class="full">⛶</button></section>
+<section id="words" hidden><h2>📒 Word Bank</h2><button id="play">▶ Practise</button><button id="close">🏠 Home</button><div id="list"></div></section>
+</main><script>
+const U=[
+"headteacher:okul müdürü:👩‍💼|teacher:öğretmen:👩‍🏫|student:öğrenci:🧑‍🎓|classmate:sınıf arkadaşı:🧑‍🤝‍🧑|librarian:kütüphane görevlisi,kütüphaneci:📚|parent:veli,ebeveyn:👨‍👩‍👧|classroom:sınıf:🏫|canteen:kantin:🥪|timetable:ders programı:🗓️|ceremony:tören:🎖️|celebration:kutlama:🎉|national anthem:milli marş:🎼|responsibility:sorumluluk:🤝|duty:görev:📋|arrive:varmak:🚶|prepare:hazırlamak:🧰|pay attention:dikkat etmek:👀|study:ders çalışmak:📖",
+"creative:yaratıcı:🎨|have dinner:akşam yemeği yemek:🍽️|write a diary:günlük yazmak:📔|ask a question:soru sormak,bir soru sormak:🙋|answer a question:soru cevaplamak,bir soruyu cevaplamak:💬|do research:araştırma yapmak:🔎|read silently:sessizce okumak:🤫|work in groups:grup çalışması yapmak,gruplar halinde çalışmak:👥",
+"clever:zeki:🧠|tidy:derli toplu,düzenli:🧹|helpful:yardımsever:🤲|polite:kibar:🙇|sad:üzgün:😢|backpack:sırt çantası:🎒|wallet:cüzdan:👛|swimsuit:mayo:🩱|trainers:spor ayakkabı:👟|necklace:kolye:📿|leg:bacak:🦵|heart:kalp:❤️|scarf:atkı,eşarp:🧣|uniform:üniforma:👔|colourful:renkli:🌈|pocket:cep:👖"
+].map(s=>s.split("|").map(w=>w.split(":")));
+// sentence:answer:picture
+const C=[
+["We eat lunch in the school ___.:canteen:🥪","The ___ helps us find books in the library.:librarian:📚","We sing the national ___ at the ceremony.:anthem:🎼","Please ___ attention to the lesson.:pay:👀","The ___ shows the time of each lesson.:timetable:🗓️"],
+["I ___ a diary every night.:write:📔","Raise your hand to ___ a question.:ask:🙋","We ___ dinner with our family in the evening.:have:🍽️","Please read ___. Do not make any noise.:silently:🤫","We ___ research on the internet for our project.:do:🔎"],
+["I carry my books in my ___.:backpack:🎒","I keep my money in my ___.:wallet:👛","She is wearing a ___ around her neck.:necklace:📿","I wear ___ on my feet when I run.:trainers:👟","He is very ___. He always says please and thank you.:polite:🙇"]];
+// picture:required words:model sentence
+const P=[
+["🧑‍🎓🥪🏫:student,canteen:The student is eating in the canteen.","👩‍🏫🏫:teacher,classroom:The teacher is in the classroom.","🧑‍🎓🎼🎖️:students,ceremony:The students are at the ceremony."],
+["👧📔🌙:write,diary:I write a diary every night.","👨‍👩‍👧🍽️:have,dinner:We have dinner together.","🙋👩‍🏫:ask,question:I ask my teacher a question."],
+["👦🎒:boy,backpack:The boy has a blue backpack.","👧📿:wearing,necklace:She is wearing a necklace.","🏃👟:trainers,run:I wear trainers when I run."]];
+const $=id=>document.getElementById(id),esc=s=>s.replace(/\./g,"");
+let mode=0,deck=[],i=0,dir=0,done=true,left=0,max=25,t,nx,lt,rec,voice=false,mus=true,ac,mt,n=0,right=0,wrong=0,user="",bank=[],tot=[0,0];
+const pct=(r,w)=>r+w?Math.round(100*r/(r+w)):0;
+function save(){try{localStorage.setItem("wcc",JSON.stringify({bank,tot}))}catch(e){}}
+function who(){$("who").textContent=`✅ ${tot[0]} ❌ ${tot[1]} · Success ${pct(...tot)}%`}
+function page(p){for(const x of ["home","game","words"])$(x).hidden=x!=p}
+function note(f,d,v,w){const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(voice?v/4:v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+function beat(){const k=n++%16;note([523,659,784,1047,784,659,880,784,587,740,880,1175,880,740,988,880][k],.13,.025,"square");if(k%2==0)note(k<8?131:147,.18,.09,"triangle");mt=setTimeout(beat,left<=8?110:160)}
+function music(on){clearTimeout(mt);if(on&&mus){ac=ac||new AudioContext();ac.resume();beat()}}
+function say(s,l,then){if(!window.speechSynthesis){then&&then();return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang=l;u.rate=.85;u.onend=then||null;speechSynthesis.speak(u)}
+function hush(){clearTimeout(lt);if(rec){rec.onend=rec.onresult=rec.onerror=null;rec.abort();rec=null}}
+function stop(){hush();clearInterval(t);clearTimeout(nx);window.speechSynthesis&&speechSynthesis.cancel()}
+const item=()=>deck[i];
+const prompt_=()=>mode==0?(dir?item()[1].split(",")[0]:item()[0]):mode==1?item().split(":")[0].replace("___","blank"):"";
+function info(){$("info").textContent=`${Math.min(i+1,deck.length)}/${deck.length} · ✅ ${right} · ❌ ${wrong} · ${pct(right,wrong)}%`}
+function start(m,list){
+ mode=m;const u=$("unit").value,src=[U,C,P][m];
+ deck=[...(list||(u=="all"?src.flat():src[u]))].sort(()=>Math.random()-.5);
+ i=right=wrong=0;document.documentElement.style.setProperty("--a",["#c2410c","#047857","#be185d"][m]);page("game");music(true);show()
+}
+function show(){
+ stop();$("msg").textContent=$("ans").value="";const c=$("card");c.className="";void c.offsetWidth;info();
+ if(i>=deck.length){done=true;music(false);$("time").textContent="";$("bar").value=0;$("pic").textContent=pct(right,wrong)>=70?"🏆":"💪";$("q").textContent=`Correct ${right} · Wrong ${wrong} · Success ${pct(right,wrong)}%`;return}
+ done=false;c.className="in";dir=+$("dir").value==2?(Math.random()<.5?1:0):+$("dir").value;
+ if(mode==0){$("pic").textContent=item()[2];$("q").textContent=prompt_();$("msg").textContent="Answer in "+(dir?"English 🇬🇧":"Turkish 🇹🇷")}
+ else{const [a,b,d]=item().split(":");
+  if(mode==1){$("pic").textContent=d;$("q").textContent=a}
+  else{$("pic").textContent=a;$("q").textContent="Write a sentence with: "+b.split(",").join(" + ")}}
+ max=left=mode==2?60:25;$("bar").max=max;tick();t=setInterval(()=>{left--;tick();if(left<=0)finish(false,"⏰ Time’s up!")},1000);
+ if(voice&&mode<2)speak()
+}
+function tick(){$("bar").value=left;$("time").textContent="⏱ "+left+" s"}
+function finish(ok,m){
+ if(done)return;stop();done=true;ok?right++:wrong++;if(ac&&mus)note(ok?1047:180,.45,.15,ok?"triangle":"sawtooth");tot[ok?0:1]++;save();info();
+ let a;if(mode==0)a=dir?item()[0]:item()[1].split(",").join(" / ");else if(mode==1)a=item().split(":")[1];else a=item().split(":")[2];
+ $("card").className="b";$("q").textContent=mode==1?item().split(":")[0].replace("___",a):mode==2?"Example: "+a:a;$("msg").textContent=m;
+ say(mode==1?$("q").textContent:a.split(" / ")[0],mode==0&&!dir?"tr-TR":"en-GB");
+ nx=setTimeout(()=>{i++;show()},mode==2?6000:3200)
+}
+const clean=s=>s.replace(/İ/g,"i").toLowerCase().replace(/[çğıöşü]/g,c=>"cgiosu"["çğıöşü".indexOf(c)]).replace(/[^a-z' ]/g," ").replace(/\s+/g," ").trim().replace(/^(a|an|the|to|bir) /,"").replace("organize","organise").replace("colorful","colourful");
+function check(list,spoken){
+ if(done)return;
+ if(mode==2){const s=" "+clean(list[0])+" ",need=item().split(":")[1].split(",").filter(w=>!s.includes(" "+w+" "));
+  if(need.length)$("msg").textContent="❌ Use these words: "+need.join(", ");
+  else if(s.trim().split(" ").length<4)$("msg").textContent="❌ Write a full sentence (4+ words).";
+  else finish(true,"✅ Words used! Compare your sentence with the example.");return}
+ let ok;
+ if(mode==1)ok=[item().split(":")[1]];
+ else if(!dir)ok=item()[1].split(",");
+ else ok=U.flat().filter(w=>w[1].split(",").includes(prompt_())).map(w=>w[0]).concat(item()[0]);
+ ok=ok.map(clean);
+ if(list.some(x=>ok.some(o=>spoken?(" "+clean(x)+" ").includes(" "+o+" "):clean(x)==o)))finish(true,"✅ Correct!");
+ else $("msg").textContent=`❌ “${list[0]}” is not right. Try again!`
+}
+function listen(){
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(done||rec||$("game").hidden)return;if(!R){$("msg").textContent="Voice is not available here. Please type.";return}
+ const r=rec=new R();r.lang=mode==0&&!dir?"tr-TR":"en-US";r.maxAlternatives=5;
+ r.onresult=e=>{const a=[...e.results[0]].map(x=>x.transcript);if(mode==2)$("ans").value=a[0];check(a,true)};
+ r.onerror=e=>{if(!["no-speech","aborted"].includes(e.error)){voice=false;label();$("msg").textContent="Microphone is not available. Please type."}};
+ r.onend=()=>{rec=null;if(!done&&voice&&mode<2)lt=setTimeout(listen,300)};
+ try{r.start()}catch(e){rec=null}
+}
+function speak(){hush();say(prompt_(),mode==0&&dir?"tr-TR":"en-GB",listen);lt=setTimeout(listen,mode==1?6000:3000)}
+function label(){$("mic").textContent="🎤 Voice: "+(voice?"on":"off")}
+for(const b of document.querySelectorAll(".mode"))b.onclick=()=>start(+b.dataset.m);
+$("mic").onclick=()=>{voice=!voice;label();voice?listen():hush()};
+$("hear").onclick=()=>{if(done||mode==2)return;voice?speak():say(prompt_(),mode==0&&dir?"tr-TR":"en-GB")};
+$("check").onclick=()=>{const v=$("ans").value.trim();if(v)check([v])};
+$("ans").onkeydown=e=>{if(e.key=="Enter")$("check").click()};
+$("idk").onclick=()=>finish(false,"Here is the answer 👆");
+$("next").onclick=()=>{if(i>=deck.length)return;if(!done){wrong++;tot[1]++;save()}i++;show()};
+$("add").onclick=()=>{if(mode!=0||!item()){$("msg").textContent="Add words from Picture Word Cards.";return}if(!bank.some(w=>w[0]==item()[0])){bank.push(item());save()}$("msg").textContent="📒 Saved"};
+$("music").onclick=()=>{mus=!mus;music(mus)};
+$("quit").onclick=()=>{stop();done=true;music(false);who();page("home")};
+function draw(){$("list").textContent=bank.length?"":"No words yet.";for(const w of bank){const p=document.createElement("p"),x=document.createElement("button");p.textContent=`${w[2]} ${w[0]} — ${w[1]} `;x.textContent="✖";x.onclick=()=>{bank=bank.filter(y=>y!=w);save();draw()};p.append(x);$("list").append(p)}}
+$("open").onclick=()=>{draw();page("words")};$("close").onclick=()=>page("home");
+$("play").onclick=()=>{if(bank.length)start(0,bank)};
+try{const d=JSON.parse(localStorage.getItem("wcc"));if(d){bank=d.bank;tot=d.tot}}catch(e){}
+for(const b of document.querySelectorAll(".full"))b.onclick=()=>{const d=document;d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen?.().catch(()=>{})};
+who();
+</script></body></html>
